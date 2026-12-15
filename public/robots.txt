@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://gugu-guardians-2d.pages.dev/sitemap.xml
