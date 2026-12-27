@@ -50,8 +50,7 @@ export function startRun(go: Go, p: RunPayload): void {
 /** 판 끝 — 학교 점수 정산 후 토스트 */
 export async function finishRun(won: boolean): Promise<void> {
   const ref = ticket; ticket = null;
-  if (!ref) return;
-  const r = await gbFinish(ref, won);
+  const r = await gbFinish(ref, won);   // 영수증이 없어도(무료 판) 늘 부른다 — 안 부르면 이긴 판이 티어에 «진 판»으로 남는다(S50)
   if (r && r.added > 0 && r.school) toast(`${r.school} +${r.added}점!`, 'school');
 }
 /** 판 중간에 나감 */
