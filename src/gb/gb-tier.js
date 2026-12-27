@@ -10,8 +10,10 @@
  * 🏅 전국 순위(2026-12-10 사용자 «티어 옆에 전국 순위 · 게임 중에도 · 모든 게임») — «내» 순위 숫자만(전국 N위 / M명). 서버 응답 rank·total.
  *    보이는 곳 셋: 첫 화면 알약(티어 옆) · 내 티어 창 · 게임 중 작은 표(판 시작~끝, 누름을 막지 않는다 · 단추·글자를 피해 네 귀퉁이 중 빈 곳).
  *    게임이 자리를 정하려면 configureTier({ hud: 'bl'|'br'|'tl'|'tr' }) · 끄려면 hud: 'off'(gate-baseline B18 이 끈 까닭을 묻는다).
+ * 🏅 게임별 등급(1.50 · 2026-12-27 사용자 «각각의 게임에서 자기만의 그 등급을 표시해줘 · 아이들에게는 동기가 되니») — 첫 화면 알약·판 중 표·판 끝 표·내 티어 창 맨 위는
+ *    «이 게임» 등급(gp · gameTierOf)과 «이 게임 안 내 순위»(gRank)다. 모든 게임 합계 티어·전국 순위는 내 티어 창 아래 칸에 그대로 있다. 판이 끝나면 END_MS 동안 «+점수 · 다음까지 N점»을 빈 귀퉁이에 띄운다.
  */
-import { tierOf, tierKey, TITLES, TIERS, titleName, showCode, normCode, codeOk, CODE_ABC, XP } from './gb-tier-core.js';
+import { tierOf, gameTierOf, gameTierKey, GAME_K, TITLES, TIERS, titleName, showCode, normCode, codeOk, CODE_ABC, XP } from './gb-tier-core.js';
 /* 배지 그림은 첫 화면 뒤에 따로 받는다(1.33.1 — 하루셈 첫 화면 250KB 상한을 2.9KB 넘김). 받기 전엔 같은 크기 빈칸, 받으면 알약을 다시 그린다 */
 let badgeFn = null, badgeP = null;
 const tierBadgeSVG = (id, div = 0, cls = '') => (badgeFn ? badgeFn(id, div, cls) : `<i class="gb-tb gb-tb-ph ${cls}" data-tier="${id}" aria-hidden="true"></i>`);
@@ -62,9 +64,18 @@ button.gb-tier-pill[data-gb="tier"][data-fold="name"] > b > span { display: none
 @keyframes gb-tb-in { 0% { scale: 0.3; opacity: 0; rotate: -12deg; } 16% { scale: 1.1; opacity: 1; rotate: 4deg; } 26% { scale: 1; rotate: 0deg; } 82% { opacity: 1; } 100% { opacity: 0; scale: 1.05; } }
 @media (prefers-reduced-motion: reduce) { .gb-tier-badge .gb-tb, .gb-tier-reveal { animation: none; } }
 .gb-rank button.gb-tier-pill[data-gb="tier"] em, .gb-tier-hud em { font-style: normal; font-weight: 900; color: var(--gb-gold, #ffd166); margin-left: 3px; }
+.gb-tier-hud em { color: #ffd166; }
 .gb-tier-nat { margin: -2px 0 8px; font-size: 15px; } .gb-tier-nat b { color: var(--gb-gold, #ffd166); font-size: 18px; } .gb-tier-nat small { color: var(--gb-dim); font-size: 12.5px; }
 /* 🏅 게임 중 티어·전국 순위(1.40) — 누름을 막지 않고(pointer-events none) 작게 · 귀퉁이는 스크립트가 빈 곳을 고른다 */
 .gb-tier-hud { position: fixed; z-index: 950; pointer-events: none; display: inline-flex; align-items: center; gap: 3px; height: 26px; padding: 0 9px 0 3px; border-radius: 999px; background: rgba(8, 12, 28, 0.74); border: 1.5px solid var(--tier); color: #fff; font: 800 12px/1 var(--gb-font, system-ui, sans-serif); white-space: nowrap; }
+.gb-tier-hud[data-end] { height: 46px; padding: 0 14px 0 6px; gap: 7px; border-width: 2px; border-radius: 16px; font-size: 14px; background: rgba(8, 12, 28, 0.9); animation: gb-tier-pop 0.5s ease-out 1; }
+.gb-tier-hud[data-end] .gb-tb { width: 34px; height: 35px; } .gb-tier-hud[data-end] small { display: block; margin-top: 3px; font-size: 12px; font-weight: 700; opacity: 0.92; }
+.gb-tier-hud[data-end] u { display: block; height: 4px; margin-top: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.22); overflow: hidden; text-decoration: none; } .gb-tier-hud[data-end] s { display: block; height: 100%; background: var(--tier); text-decoration: none; }
+@media (prefers-reduced-motion: reduce) { .gb-tier-hud[data-end] { animation: none; } }
+.gb-tier-game { margin: 0; color: var(--gb-dim); font-weight: 800; font-size: 14px; }
+.gb-tier-all { display: flex; align-items: center; gap: 8px; margin: 8px 0; padding: 8px 10px; border-radius: 12px; background: var(--gb-panel); text-align: left; font-size: 14px; } .gb-tier-all .gb-tb { width: 34px; height: 35px; flex: none; } .gb-tier-all b { color: var(--gb-gold); } .gb-tier-all small { display: block; color: var(--gb-dim); font-size: 12.5px; }
+.gb-tier-games { list-style: none; margin: 4px 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .gb-tier-games li { display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 4px; border-radius: 8px; background: var(--gb-panel); font-size: 13px; text-align: left; min-width: 0; }
+.gb-tier-games .gb-tb { width: 24px; height: 25px; flex: none; } .gb-tier-games span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .gb-tier-games small { white-space: nowrap; color: var(--gb-dim); font-size: 12px; }
 .gb-tier-hud .gb-tb { width: 20px; height: 21px; } .gb-tier-hud[hidden] { display: none; }
 .gb-tier-hud[data-spot="bl"] { left: max(8px, env(safe-area-inset-left)); bottom: calc(max(8px, env(safe-area-inset-bottom)) + var(--gb-hud-lift, 0px)); }
 .gb-tier-hud[data-spot="br"] { right: max(8px, env(safe-area-inset-right)); bottom: calc(max(8px, env(safe-area-inset-bottom)) + var(--gb-hud-lift, 0px)); }
@@ -117,7 +128,11 @@ export function configureTier(o) { Object.assign(opt, o || {}); }
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
 const save = (s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* 저장 막힘 — 이번 화면만 */ } };
 export const tierState = load();   // { code, xp, plays, wins, games, days, streak, bestStreak, topGame, titles[], nick, at }
-let pending = null, lastGain = null, pillEls = new Set();
+let pending = null, lastGain = null, pillEls = new Set(), endUntil = 0;
+const END_MS = 9000;   // 판 끝 표가 떠 있는 시간
+const myGp = () => (tierState.gpGame === gameId() ? tierState.gp : undefined);   // 같은 주소에 게임이 둘이면 앞 게임 점수를 이 게임 것으로 보이지 않게
+const gt = () => gameTierOf(myGp() || 0);   // 이 게임 등급
+const num = (v) => Math.max(0, Math.min(1e9, Math.floor(Number(v) || 0)));
 
 function baseUrl() {
   if (opt.url) return opt.url;
@@ -145,40 +160,48 @@ async function call(path, body) {
     return r.ok ? await r.json() : null;
   } catch { return null; } finally { clearTimeout(t); }
 }
+let gen = 0;   // 상태 세대 — 조회를 기다리는 사이 판 정산·잇기가 먼저 반영됐으면 늦은 조회는 버린다
+/** 사라진 코드(다른 코드로 합쳐짐) — 그 프로필의 등급·순위·목록도 함께 지운다 */
+function forget() { for (const k of Object.keys(tierState)) delete tierState[k]; lastGain = null; gen++; save(tierState); paintPills(); paintHud(); }
 function take(j) {
-  if (!j || !j.ok) return false;
+  if (!j || !j.ok) return false; gen++;
   for (const k of ['xp', 'plays', 'wins', 'games', 'days', 'streak', 'bestStreak', 'topGame']) if (k in j) tierState[k] = Math.max(0, Math.floor(Number(j[k]) || 0));
   if (Array.isArray(j.titles)) tierState.titles = j.titles.filter((t) => typeof t === 'string').slice(0, 40);
   if (typeof j.nick === 'string') tierState.nick = j.nick.slice(0, 24);
   if (j.code && codeOk(j.code)) tierState.code = j.code;
+  if ('gp' in j && j.game === gameId()) { tierState.gp = num(j.gp); tierState.gpGame = j.game; if (rankOk(j.gRank, j.gTotal)) { tierState.gRank = Number(j.gRank); tierState.gTotal = Number(j.gTotal); } else { delete tierState.gRank; delete tierState.gTotal; } }
+  if (Array.isArray(j.list)) tierState.list = j.list.slice(0, 30).map((g) => ({ game: String(g?.game || '').slice(0, 40), name: String(g?.name || '').slice(0, 24), gp: num(g?.gp), ...(rankOk(g?.gRank, g?.gTotal) ? { gRank: Number(g.gRank), gTotal: Number(g.gTotal) } : {}) }));
   // 숫자로만(응답 글자가 innerHTML 에 들어가지 않게) · 순위가 없거나 엉터리인 응답이면 옛 순위를 지운다(안 지우면 낡은 «전국 N위»가 계속 — 교차검증 codex·grok·meta)
   if (rankOk(j.rank, j.total)) { tierState.rank = Number(j.rank); tierState.total = Number(j.total); } else { delete tierState.rank; delete tierState.total; }
   tierState.at = Date.now(); save(tierState); paintPills(); paintHud(); return true;
 }
 
 /* ── 판 시작·끝 (gb-school 이 부른다) ─────────────────────────── */
-export function tierStart() { flush(false); pending = { at: Date.now() }; hudSync(); }
+export function tierStart() { flush(false); pending = { at: Date.now() }; endUntil = 0; hudSync(); paintHud(); }
 export function tierEnd(won) { flush(!!won); }
 /** 첫 화면(순위 카드)이 다시 보였다 = 판이 끝났다. gbFinish 를 안 부르는 게임(이용권 없는 판은 정산을 건너뜀 — 냥장난 카페 2026-11-15 배포본 실측: 한 판 끝내도 요청 0)도 여기서 보낸다(이김 여부는 모름 → 기본 점수) */
 export function tierHomeSeen() { if (pending && Date.now() - pending.at >= opt.minMs) flush(false); else hudSync(); }
 function flush(won) {
   const p = pending; pending = null; hudSync();
   if (!p || Date.now() - p.at < opt.minMs) return;
-  void report(won);
+  reportP = reportP.then(() => report(won)).catch(() => {});   // 차례대로 — 앞 판 응답이 늦게 와 뒤 판 점수를 덮지 않게(교차검증 codex)
 }
+let reportP = Promise.resolve();
 async function report(won) {
-  const before = tierState.xp || 0, beforeKey = tierKey(before), beforeTitles = [...(tierState.titles || [])];
-  const j = await call('/v1/play', { code: tierState.code || '', game: gameId(), name: gameName(), won: !!won, nick: loadNick() || '' });
-  if (j && !j.ok && j.why === 'nocode') { delete tierState.code; save(tierState); return report(won); }   // 코드가 사라졌으면(합쳐짐) 새로
+  const code0 = tierState.code || '', beforeTitles = [...(tierState.titles || [])];
+  const j = await call('/v1/play', { code: code0, game: gameId(), name: gameName(), won: !!won, nick: loadNick() || '' });
+  if ((tierState.code || '') !== code0) return;   // 기다리는 사이 다른 코드로 이었다 — 옛 코드 응답이 새 기록을 덮지 않게
+  if (j && !j.ok && j.why === 'nocode') { forget(); return report(won); }   // 코드가 사라졌으면(합쳐짐) 새로
   if (!take(j)) return;
-  lastGain = { n: Math.max(0, Math.floor(Number(j.gained) || 0)),   /* 숫자로만 — 응답 글자가 innerHTML 에 들어가지 않게(교차검증 codex) */ up: tierKey(tierState.xp) !== beforeKey && tierState.xp > before, titles: (j.newTitles || []).filter((t) => !beforeTitles.includes(t)), at: Date.now(), shown: false };
+  lastGain = { n: num(j.gpGained ?? j.gained),   /* 숫자로만 — 응답 글자가 innerHTML 에 들어가지 않게(교차검증 codex) */ up: num(j.gpGained) > 0 && gameTierKey(myGp() || 0) !== gameTierKey((myGp() || 0) - num(j.gpGained)), titles: (j.newTitles || []).filter((t) => !beforeTitles.includes(t)), at: Date.now(), shown: false };
   paintPills();
+  if (!pending) { endUntil = Date.now() + END_MS; hudSync(); paintHud(); }   // 이미 다음 판을 시작했으면 판 중 표 그대로
   if (lastGain.up) revealBadge();
 }
 /** 승급 — 새 배지가 화면 가운데 반짝이며 나타난다(2.4초 · 누름을 막지 않는다) · 2026-11-17 «멋진 배지 · 갖고 싶게» */
 function revealBadge() {
   if (typeof document === 'undefined' || document.querySelector('.gb-tier-reveal')) return;
-  const t = tierOf(tierState.xp || 0), el = document.createElement('div'); el.className = 'gb-tier-reveal'; el.dataset.tier = t.id; el.setAttribute('role', 'status');
+  const t = gt(), el = document.createElement('div'); el.className = 'gb-tier-reveal'; el.dataset.tier = t.id; el.setAttribute('role', 'status');
   el.innerHTML = `${tierBadgeSVG(t.id, divIx(t), 'big')}<b>승급!</b><span>${esc(t.label)} 배지</span>`;
   document.body.append(el); setTimeout(() => el.remove(), 2400);
 }
@@ -193,7 +216,8 @@ addEventListener('pagehide', (e) => {
 export async function tierLink(code) {
   const c = normCode(code); if (!codeOk(c)) return { ok: false, why: 'code' };
   if (c === tierState.code) return { ok: true, same: true };
-  const j = await call('/v1/link', { code: c, from: tierState.code || '' });
+  await reportP;   // 끝난 판이 아직 가는 중이면 먼저 지금 코드에 적고 나서 잇는다(안 기다리면 그 판이 새 코드에 적혔다)
+  const j = await call('/v1/link', { code: c, from: tierState.code || '', game: gameId() });
   if (!j) return { ok: false, why: 'net' };
   if (!j.ok) return j;
   for (const k of Object.keys(tierState)) delete tierState[k];
@@ -210,18 +234,20 @@ export async function tierLink(code) {
   } catch { /* */ }
 })();
 // 다른 기기에서 쌓은 것 — 첫 화면에서 10분에 한 번 새로 받는다
-export async function tierRefresh() {
-  if (!tierState.code || Date.now() - (tierState.at || 0) < 600_000) return;
-  const j = await call(`/v1/me?code=${encodeURIComponent(tierState.code)}`);
-  if (j && !j.ok && j.why === 'nocode') { delete tierState.code; save(tierState); paintPills(); return; }
+export async function tierRefresh(force = false) {
+  if (!tierState.code || (!force && myGp() !== undefined && Date.now() - (tierState.at || 0) < 600_000)) return;   // gp 가 없으면(1.50 전 기기) 바로 받는다
+  const code0 = tierState.code, gen0 = gen;
+  const j = await call(`/v1/me?code=${encodeURIComponent(code0)}&game=${encodeURIComponent(gameId())}`);
+  if (tierState.code !== code0 || gen !== gen0) return;   // 기다리는 사이 코드를 바꿨다 — 늦은 응답이 새 코드를 지우거나 덮지 않게(교차검증 codex·gemini)
+  if (j && !j.ok && j.why === 'nocode') { forget(); return; }
   take(j);
 }
 
 /* ── 첫 화면 배지(학교 순위 카드 머리줄) ──────────────────────── */
 export function tierPillHTML() {
-  const t = tierOf(tierState.xp || 0), g = lastGain && !lastGain.shown && Date.now() - lastGain.at < 120_000 ? lastGain : null;
+  const t = gt(), g = lastGain && !lastGain.shown && Date.now() - lastGain.at < 120_000 ? lastGain : null;
   const label = g?.up ? `승급! ${t.label}` : t.label, rk = rankText();
-  return `<button type="button" class="gb-tier-pill${g?.up ? ' up' : ''}${g ? ' gain' : ''}" data-gb="tier" data-gb-rank="1" data-tier="${t.id}" aria-label="내 티어 ${esc(t.label)}${rk ? ` · ${rk}` : ''} — 눌러서 칭호·내 코드 보기"><b>${tierBadgeSVG(t.id, divIx(t), 'sm')}<span>${esc(label)}</span>${rk ? `<em>${rk}</em>` : ''}${g && g.n ? `<i>+${g.n}</i>` : ''}</b></button>`;
+  return `<button type="button" class="gb-tier-pill${g?.up ? ' up' : ''}${g ? ' gain' : ''}" data-gb="tier" data-gb-rank="1" data-tier="${t.id}" aria-label="이 게임 내 티어 ${esc(t.label)}${rk ? ` · 이 게임 ${rk}` : ''} — 눌러서 칭호·내 코드 보기"><b>${tierBadgeSVG(t.id, divIx(t), 'sm')}<span>${esc(label)}</span>${rk ? `<em>${rk}</em>` : ''}${g && g.n ? `<i>+${g.n}</i>` : ''}</b></button>`;
 }
 /** paintRank 가 innerHTML 을 새로 쓴 뒤 부른다 */
 export function bindTierPill(root) {
@@ -243,9 +269,11 @@ function paintPills() {
 const fmtN = (n) => Math.max(0, Math.floor(Number(n) || 0)).toLocaleString('ko-KR');
 /** 순위 숫자가 멀쩡한가 — 양의 안전한 정수 · 순위 ≤ 전체(«Infinity»·글자·음수는 버린다 — 교차검증 codex) */
 function rankOk(r, t) { const a = Number(r), b = Number(t); return Number.isSafeInteger(a) && Number.isSafeInteger(b) && a > 0 && b >= a; }
-function rankText() { return rankOk(tierState.rank, tierState.total) ? `전국 ${fmtN(tierState.rank)}위` : ''; }
+/** 이 게임 안에서 내 순위(1.50 · 2026-12-27 «그 게임내 랭킹 확인 자기에게 보이게») — 모든 게임 합계 순위는 내 티어 창 아래 칸 */
+const gRankOk = () => myGp() !== undefined && rankOk(tierState.gRank, tierState.gTotal);
+function rankText() { return gRankOk() ? `전국 ${fmtN(tierState.gRank)}위` : ''; }
 /** 좁을 때 쓰는 짧은 순위 — 1만 넘으면 «12.3만위»(정확한 수는 읽어 주기 글·내 티어 창) */
-function rankShort() { const r = Number(tierState.rank); return r >= 10000 ? `전국 ${(Math.floor(r / 1000) / 10).toLocaleString('ko-KR')}만위` : rankText(); }
+function rankShort() { if (!gRankOk()) return ''; const r = Number(tierState.gRank); return r >= 10000 ? `전국 ${(Math.floor(r / 1000) / 10).toLocaleString('ko-KR')}만위` : rankText(); }
 
 /* ── 머리줄 한 줄 맞추기(1.40.1 · 2026-12-10 타자왕국 폰 «이번/주» 두 줄 — 여섯 자리 순위면 머리줄이 두 줄이 돼 첫 화면 시작 단추가 밀린다) ── */
 function headWraps(h) {
@@ -292,7 +320,7 @@ function watchHead(b) {
  *   자리: configureTier({hud}) 가 있으면 거기, 없으면 왼아래→오른아래→왼위→오른위 중 단추·글자가 없는 곳(2초마다 다시 본다 — 게임 화면이 바뀐다) */
 let hud = null, hudTimer = 0;
 const SPOTS = ['bl', 'br', 'tl', 'tr'];
-const HIT = 'button, a[href], input, textarea, select, label, [role="button"], [contenteditable=""], [contenteditable="true"], img, svg, video';
+const HIT = 'button, a[href], input, textarea, select, label, [role="button"], [contenteditable=""], [contenteditable="true"], img, svg, video, meter, progress, [role="meter"], [role="progressbar"], [data-gb-keep]';
 function pillSeen() {
   for (const b of pillEls) {
     if (!b.isConnected) continue;
@@ -304,32 +332,44 @@ function pillSeen() {
 }
 /** 표 자리 밑에 단추·글자·그림이 있나(캔버스·빈 판은 괜찮다) */
 /* 재는 동안만 모든 요소를 누를 수 있게 — 게임 HUD 층은 흔히 pointer-events:none 이라 elementFromPoint 가 그 글자를 건너뛰고 캔버스를 돌려줬다(2026-12-14 TR-11c 영단어 사냥 «브론즈 IV»가 금화 «40»을 덮음) */
+/* 1.43.1: <style> 요소는 엄격한 CSP(style-src 'self')가 막는다 — 배포본마다 콘솔 오류 + 누름이 안 켜져 이 고침이 통째로 꺼졌다(2026-12-14 도깨비 서킷 · tests/tier-csp) → 만든 시트(adoptedStyleSheets · CSSOM 은 CSP 가 안 막는다) */
+const PE_CSS = 'body *:not(.gb-tier-hud):not(.gb-tier-hud *) { pointer-events: auto !important; }';
 let peSheet = null;
 function hitAll(on) {
-  if (!peSheet) { peSheet = document.createElement('style'); peSheet.textContent = 'body *:not(.gb-tier-hud):not(.gb-tier-hud *) { pointer-events: auto !important; }'; }
-  if (on) document.head.appendChild(peSheet); else peSheet.remove();
+  try {
+    if ('adoptedStyleSheets' in Document.prototype && typeof CSSStyleSheet === 'function' && 'replaceSync' in CSSStyleSheet.prototype) {
+      if (!peSheet) { peSheet = new CSSStyleSheet(); peSheet.replaceSync(PE_CSS); }
+      const a = document.adoptedStyleSheets.filter((x) => x !== peSheet); document.adoptedStyleSheets = on ? [...a, peSheet] : a;
+    } else {   // 옛 사파리(16.3↓) — 시트를 못 만들면 <style>(CSP 없는 곳에서만 먹는다)
+      if (!peSheet) { peSheet = document.createElement('style'); peSheet.textContent = PE_CSS; }
+      if (on) document.head.appendChild(peSheet); else peSheet.remove();
+    }
+  } catch { /* 못 켜도 재기는 한다(누름 없는 글자만 못 본다) */ }
 }
 function spotBusy(el) {
   const r = el.getBoundingClientRect(); if (!r.width) return false;
-  const P = 4;   // 4px 넓혀 귀퉁이까지 잰다 — 가운데 다섯 점만 보면 단추 모서리에 몇 px 걸친 자리를 «비었다»고 했다(2026-12-12 TR-11b)
-  hitAll(true);
-  try {
-    for (const [fx, fy] of [[0.1, 0.5], [0.5, 0.5], [0.9, 0.5], [0.5, 0.1], [0.5, 0.9], [0, 0], [1, 0], [0, 1], [1, 1]]) {
-      const x = r.left - P + (r.width + 2 * P) * fx, y = r.top - P + (r.height + 2 * P) * fy; if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return true;
-      /* 맨 위 하나만 보지 않고 그 자리 층 전부 — 판 전체를 덮는 빈 층(말풍선 층·어둠막)이 맨 위면 그 아래 글자를 못 봤다 */
-      for (const t of document.elementsFromPoint(x, y)) {
-        if (t === document.body || t === document.documentElement || t.tagName === 'CANVAS' || t === el || el.contains(t)) continue;
-        if (t.closest(HIT)) return true;
-        for (const n of t.childNodes) if (n.nodeType === 3 && n.textContent.trim()) return true;
-        /* 글자 칸(금화 «img + 40» 같은 작은 상자) — 잰 점이 글자 사이 빈틈에 떨어져도 찬 자리 · 판 전체 층(#hud inset 0)은 화면 ¼ 넘어 빼고 */
-        const q = t.getBoundingClientRect(); if (q.width * q.height < innerWidth * innerHeight * 0.25 && t.textContent.trim()) return true;
-      }
+  const P = 4;   // (부르는 쪽 placeHud 가 hitAll 을 켜 둔다)  4px 넓혀 귀퉁이까지 잰다 — 가운데 다섯 점만 보면 단추 모서리에 몇 px 걸친 자리를 «비었다»고 했다(2026-12-12 TR-11b)
+  for (const [fx, fy] of [[0.1, 0.5], [0.5, 0.5], [0.9, 0.5], [0.5, 0.1], [0.5, 0.9], [0, 0], [1, 0], [0, 1], [1, 1]]) {
+    const x = r.left - P + (r.width + 2 * P) * fx, y = r.top - P + (r.height + 2 * P) * fy; if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return true;
+    /* 맨 위 하나만 보지 않고 그 자리 층 전부 — 판 전체를 덮는 빈 층(말풍선 층·어둠막)이 맨 위면 그 아래 글자를 못 봤다 */
+    for (const t of document.elementsFromPoint(x, y)) {
+      if (t === document.body || t === document.documentElement || t.tagName === 'CANVAS' || t === el || el.contains(t)) continue;
+      if (t.closest(HIT)) return true;
+      for (const n of t.childNodes) if (n.nodeType === 3 && n.textContent.trim()) return true;
+      /* 글자 칸(금화 «img + 40» 같은 작은 상자) — 잰 점이 글자 사이 빈틈에 떨어져도 찬 자리 · 판 전체 층(#hud inset 0)은 화면 ¼ 넘어 빼고 */
+      const q = t.getBoundingClientRect(); if (q.width * q.height < innerWidth * innerHeight * 0.25 && t.textContent.trim()) return true;
     }
-    return false;
-  } finally { hitAll(false); }
+  }
+  return false;
 }
+/* 🔴 «모든 요소 누를 수 있게»는 한 번 켜서 자리를 다 보고 한 번 끈다 — 자리마다 켰다 끄면 그때마다 화면 전체 모양을 다시 셈한다
+ *   (2026-12-22 타자왕국·셈왕국 «렉 걸린다»: 웨일북급에서 판 시작·돌아가기마다 1~2초 굳음) 🔒 타자왕국·셈왕국 tools/school-laptop.mjs «판 시작» */
 function placeHud() {
   if (SPOTS.includes(opt.hud)) { hud.dataset.spot = opt.hud; return; }
+  hitAll(true);
+  try { pickSpot(); } finally { hitAll(false); }
+}
+function pickSpot() {
   const cur = hud.dataset.spot; if (cur && !spotBusy(hud)) return;
   hud.style.setProperty('--gb-hud-lift', '0px');
   for (const s of SPOTS) { hud.dataset.spot = s; if (!spotBusy(hud)) return; }
@@ -338,21 +378,29 @@ function placeHud() {
     hud.style.setProperty('--gb-hud-lift', `${lift}px`);
     for (const s of SPOTS) { hud.dataset.spot = s; if (!spotBusy(hud)) return; }
   }
-  hud.style.setProperty('--gb-hud-lift', '0px'); hud.dataset.spot = 'bl';   // 그래도 없으면 왼아래(누름은 안 막는다)
+  hud.style.setProperty('--gb-hud-lift', '0px'); hud.dataset.spot = 'bl'; hud.hidden = true;   // 1.47.3 그래도 없으면 숨는다 — 왼아래로 물러나 보기 글자를 계속 덮었다(2026-12-25 글빛 정령단 세로 폰 대결 «4번 보기») · 2초 뒤 빈 곳이 생기면 다시 뜬다
 }
 function paintHud() {
   if (!hud) return;
-  const t = tierOf(tierState.xp || 0), rk = rankText();
-  hud.dataset.tier = t.id; hud.setAttribute('aria-label', `내 티어 ${t.label}${rk ? ` · ${rk}` : ''}`);
+  const t = gt(), rk = rankText(), end = !pending && Date.now() < endUntil;
+  hud.dataset.tier = t.id;
+  if (end) {   // 판 끝 — 얼마 얻었고 다음까지 얼마인지(한 줄 더 크게)
+    const g = lastGain?.n || 0, next = t.toNext ? `다음 ${t.nextLabel}까지 ${t.toNext}점` : '가장 높은 등급!';
+    hud.dataset.end = '1'; hud.setAttribute('aria-label', `이 게임 내 티어 ${t.label}${g ? ` · ${g}점 얻음` : ''} · ${next}`);
+    hud.innerHTML = `${tierBadgeSVG(t.id, divIx(t), 'sm')}<span>${esc(t.label)}${g ? ` <em>+${g}</em>` : ''}${rk ? ` <em>${rk}</em>` : ''}<small>${esc(next)}</small><u><s></s></u></span>`;
+    hud.querySelector('s').style.width = `${Math.round(t.pct * 100)}%`; return;
+  }
+  delete hud.dataset.end; hud.setAttribute('aria-label', `이 게임 내 티어 ${t.label}${rk ? ` · 이 게임 ${rk}` : ''}`);
   hud.innerHTML = `${tierBadgeSVG(t.id, divIx(t), 'sm')}<span>${esc(t.label)}</span>${rk ? `<em>${rk}</em>` : ''}`;
 }
 /** 판 중이면 보이고(자리 고르기), 아니면 숨긴다 */
 export function hudSync() {
   if (typeof document === 'undefined' || !document.body) return;
-  const on = !!pending && opt.hud !== 'off' && !document.hidden && !pillSeen();
+  const live = !!pending || Date.now() < endUntil;
+  const on = live && opt.hud !== 'off' && !document.hidden && !pillSeen();
   // 판 중이면 표가 잠깐 숨어 있어도 다시 보기 시계는 돈다 — 알약이 보이는 채로 시작한 판은 시계가 없어 게임 화면으로 가도 표가 안 떴다(교차검증 codex)
-  if (pending && !hudTimer) hudTimer = setInterval(hudSync, 2000);
-  if (!pending && hudTimer) { clearInterval(hudTimer); hudTimer = 0; }
+  if (live && !hudTimer) hudTimer = setInterval(hudSync, 2000);
+  if (!live && hudTimer) { clearInterval(hudTimer); hudTimer = 0; }
   if (!on) { if (hud) hud.hidden = true; return; }
   if (!hud) { hud = document.createElement('div'); hud.className = 'gb-tier-hud'; hud.dataset.gb = 'tier-hud'; hud.setAttribute('role', 'status'); paintHud(); void loadBadge(); }
   const fs = document.fullscreenElement, host = fs && fs !== document.documentElement && fs !== document.body && !/^(CANVAS|VIDEO|IMG|IFRAME|OBJECT|EMBED)$/.test(fs.tagName) ? fs : document.body;   // 게임 칸만 전체 화면이면 그 안에(밖은 안 보인다)
@@ -368,30 +416,40 @@ function sheet(html) {
   layer.hidden = false; return layer;
 }
 export function closeTier() { if (layer) { layer.hidden = true; layer.innerHTML = ''; } }
-export function openTier(view = 'main', _ready = false) {
-  if (!badgeFn && !_ready) { void loadBadge().then(() => openTier(view, true)); return; }   // 배지 그림을 받은 뒤 연다(보통 이미 받아 둠 · 못 받으면 빈칸으로라도 연다)
-  const s = tierState, t = tierOf(s.xp || 0), got = new Set(s.titles || []);
+export function openTier(view = 'main', _ready = false, _fresh = false) {
+  if (!badgeFn && !_ready) { void loadBadge().then(() => openTier(view, true, _fresh)); return; }   // 배지 그림을 받은 뒤 연다(보통 이미 받아 둠 · 못 받으면 빈칸으로라도 연다)
+  const s = tierState, t = gt(), all = tierOf(s.xp || 0), got = new Set(s.titles || []);
   if (lastGain) lastGain.shown = true;
   if (view === 'enter') return openEnter();
-  const top = (s.titles || [])[0];
+  // 내 게임 목록은 열 때 새로 받는다 — 받는 사이 아이가 닫거나 코드 넣기로 갔으면 안 그린다
+  if (!_fresh && s.code) { const snap = () => JSON.stringify([s.code, s.gp, s.xp, s.rank, s.total, s.gRank, s.gTotal, s.list]), had = snap(); void tierRefresh(true).then(() => {
+    if (snap() === had || !layer || layer.hidden || !layer.querySelector('[data-tier-main]') || layer.querySelector('details[open], button:active')) return;
+    const act = document.activeElement?.closest?.('#gb-tier-layer') ? document.activeElement.dataset.act : '', box = layer.querySelector('.gb-sheet'), y = box?.scrollTop || 0;
+    openTier('main', true, true); const nb = layer.querySelector('.gb-sheet'); if (nb) nb.scrollTop = y; if (act) layer.querySelector(`[data-act="${act}"]`)?.focus();   // 다시 그려도 초점·내린 자리는 그대로
+  }); }
+  const top = (s.titles || [])[0], id = gameId();
+  const mine = (Array.isArray(s.list) ? s.list : []).filter((g) => g.game !== id && g.name).slice(0, 20).map((g) => { const x = gameTierOf(g.gp); return `<li>${tierBadgeSVG(x.id, divIx(x), 'sm')}<span>${esc(g.name)}</span><small>${esc(x.label)}${rankOk(g.gRank, g.gTotal) ? ` · ${fmtN(g.gRank)}위` : ''}</small></li>`; }).join('');
   const titles = TITLES.slice().reverse().map((x) => `<li class="${got.has(x.id) ? 'on' : ''}">${got.has(x.id) ? gbIcon('check') : gbIcon('lock')}<b>${esc(x.name)}</b><small>${esc(x.how)}</small></li>`).join('');
   const stats = [['판', s.plays], ['이김', s.wins], ['해 본 게임', s.games], ['연속', s.streak ? `${s.streak}일` : 0]].map(([k, v]) => `<span><b>${esc(v ?? 0)}</b><small>${k}</small></span>`).join('');
   const code = s.code ? showCode(s.code) : '';
   const L = sheet(`
     <div class="gb-tier-badge" data-tier="${t.id}">${tierBadgeSVG(t.id, divIx(t), 'big')}</div>
+    <p class="gb-tier-game" data-tier-main>${esc(gameName() || '이 게임')} 등급</p>
     <h2>${esc(t.label)}</h2>
-    ${rankOk(s.rank, s.total) ? `<p class="gb-tier-nat" data-tier-rank>전국 <b>${fmtN(s.rank)}위</b> <small>${fmtN(s.total)}명 중 · 상위 ${Math.max(1, Math.min(100, Math.ceil((s.rank / Math.max(1, s.total)) * 100)))}%</small></p>` : ''}
+    ${gRankOk() ? `<p class="gb-tier-nat" data-tier-grank>이 게임 전국 <b>${fmtN(s.gRank)}위</b> <small>${fmtN(s.gTotal)}명 중 · 상위 ${Math.max(1, Math.min(100, Math.ceil((s.gRank / s.gTotal) * 100)))}%</small></p>` : ''}
     <div class="gb-tier-ladder" aria-label="배지 7단계">${TIERS.map((x, k) => `<span class="${k < t.i ? 'got' : k === t.i ? 'now' : 'lock'}">${tierBadgeSVG(x.id, k < t.i ? 3 : k === t.i ? divIx(t) : 0, 'sm')}<small>${esc(x.name)}</small></span>`).join('')}</div>
-    ${t.i + 1 < TIERS.length ? `<p class="gb-tier-next" data-tier="${TIERS[t.i + 1].id}">${tierBadgeSVG(TIERS[t.i + 1].id, 0, 'sm')}<span>다음 배지 <b>${esc(TIERS[t.i + 1].name)}</b>까지 <b>${Math.max(0, TIERS[t.i + 1].at - (s.xp || 0))}점</b></span></p>` : ''}
+    ${t.i + 1 < TIERS.length ? `<p class="gb-tier-next" data-tier="${TIERS[t.i + 1].id}">${tierBadgeSVG(TIERS[t.i + 1].id, 0, 'sm')}<span>다음 배지 <b>${esc(TIERS[t.i + 1].name)}</b>까지 <b>${Math.max(0, Math.ceil(TIERS[t.i + 1].at / GAME_K) - t.xp)}점</b></span></p>` : ''}
     <p class="gb-tier-title">${top ? `칭호 «${esc(titleName(top))}»` : '첫 판을 끝내면 칭호가 생겨요'}${s.nick ? ` · ${esc(s.nick)}` : ''}</p>
     <div class="gb-tier-bar" data-tier="${t.id}" aria-hidden="true"><u></u></div>
-    <p class="gb-hint">${t.toNext ? `다음 «${esc(t.nextLabel)}»까지 ${t.toNext}점 · 한 판 ${XP.play}점 · 이기면 +${XP.win} · 그날 첫 판 +${XP.dayFirst}` : '가장 높은 티어예요!'}<br>모든 선행쌤 게임의 판이 한 티어로 모여요</p>
+    <p class="gb-hint">${t.toNext ? `다음 «${esc(t.nextLabel)}»까지 ${t.toNext}점 · 한 판 ${XP.play}점 · 이기면 +${XP.win}` : '가장 높은 티어예요!'}</p>
+    <div class="gb-tier-all" data-tier-all data-tier="${all.id}">${tierBadgeSVG(all.id, divIx(all), 'sm')}<div>모든 게임 합계 <b>${esc(all.label)}</b>${rankOk(s.rank, s.total) ? `<small data-tier-rank>전국 ${fmtN(s.rank)}위 · ${fmtN(s.total)}명 중 · 상위 ${Math.max(1, Math.min(100, Math.ceil((s.rank / Math.max(1, s.total)) * 100)))}%</small>` : ''}</div></div>
     <div class="gb-tier-stats">${stats}</div>
     <div class="gb-tier-code">
       ${code ? `<div class="gb-tier-mycode"><small>내 코드</small><b data-tier-code>${esc(code)}</b><button type="button" class="gb-link" data-act="copy">${gbIcon('copy')} 복사</button></div>
       <p class="gb-hint">학교·집·다른 기기에서 이 코드를 넣으면 티어가 그대로 이어져요. 공책에 적어 두세요!</p>` : '<p class="gb-hint">한 판을 끝내면 «내 코드»가 생겨요 — 다른 기기에서 넣으면 이어져요</p>'}
       <button type="button" class="gb-play gb-tier-enter" data-act="enter">${gbIcon('key')} 다른 기기 코드 넣기</button>
     </div>
+    ${mine ? `<details class="gb-tier-titles"><summary>다른 게임 내 등급</summary><ul class="gb-tier-games">${mine}</ul></details>` : ''}
     <details class="gb-tier-titles"><summary>칭호 ${got.size} / ${TITLES.length}</summary><ul>${titles}</ul></details>
     ${s.code ? '<button type="button" class="gb-link gb-tier-reset" data-act="reset">내 기록이 아니에요(이 기기에서 새로 시작)</button>' : ''}
     <button type="button" class="gb-link" data-act="close">닫기</button>`);
