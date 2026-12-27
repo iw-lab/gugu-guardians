@@ -34,6 +34,18 @@ export function tierOf(xp) {
 /** 단계까지 같은지(승급 알림용) */
 export const tierKey = (xp) => { const t = tierOf(xp); return `${t.id}:${t.div}`; };
 
+/** 🏅 게임별 티어(1.50 · 2026-12-27 사용자 «각각의 게임에서 자기만의 그 등급을 표시해줘 · 아이들에게는 동기가 되니»)
+ *  점수(gp) = 그 게임에서 받은 판 점수(판 10 · 이김 +5 · 하루 상한 안 · «그날 첫 판» 보상은 빼고). 게임 하나만 하니 문턱은 전체 티어의 1/3 —
+ *  실버 100점(7~10판) · 골드 300 · 플래티넘 667 · 다이아 1334 · 마스터 2334 · 전설 4000. 브론즈 한 단계 = 두세 판 */
+export const GAME_K = 3;
+export function gameTierOf(gp) {
+  const g = Math.max(0, Math.floor(Number(gp) || 0)), t = tierOf(g * GAME_K);
+  return { ...t, xp: g, toNext: Math.ceil(t.toNext / GAME_K) };
+}
+export const gameTierKey = (gp) => tierKey((Math.max(0, Math.floor(Number(gp) || 0))) * GAME_K);
+/** 옛 기록(gp 칸이 생기기 전) → 판·이김으로 환산 */
+export const gpFrom = (plays, wins) => Math.max(0, Math.floor(Number(plays) || 0)) * XP.play + Math.max(0, Math.floor(Number(wins) || 0)) * XP.win;
+
 /** 칭호 — 통계(s)로 정해진다. 위에서부터 «가장 높은 것»이 대표 칭호 */
 export const TITLES = [
   { id: 'legend', name: '전설의 게이머', how: '점수 12000', ok: (s) => s.xp >= 12000 },

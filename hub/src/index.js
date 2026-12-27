@@ -13,10 +13,10 @@ const J = (body, status = 200, cacheSec = 0) => new Response(JSON.stringify(body
 /* 직접 연결(1.10.0 · 2026-10-19 타자왕국 «Pages 함수 하루 10만 무료 한도» — 중계를 걷고 게임이 워커를 바로 부른다):
    DIRECT_ORIGINS(쉼표 · «*.도메인» 허용)에 든 출처의 브라우저 요청만 비밀 머리글 없이 받는다. IP 해시는 워커가 직접(IP_SALT · 원문 저장 0) */
 const cors = (res, origin) => { if (!origin) return res; const h = new Headers(res.headers); h.set('access-control-allow-origin', origin); h.set('vary', 'origin'); return new Response(res.body, { status: res.status, headers: h }); };
-const hubOf = (env) => new Hub({ db: env.DB, secret: env.QUIZ_KEY, free: env.FREE_PLAY === '1', nocap: env.NO_CAP === '1', switchPerDay: env.SCHOOL_SWITCH_PER_DAY, minDevices: env.MIN_SCHOOL_DEVICES });
+const hubOf = (env) => new Hub({ db: env.DB, secret: env.QUIZ_KEY, free: env.FREE_PLAY === '1', nocap: env.NO_CAP === '1', switchPerDay: env.SCHOOL_SWITCH_PER_DAY, minDevices: env.MIN_SCHOOL_DEVICES, fund: env.QUIZ_FUND === '1' });
 // 저장소: D1(env.DB) 이 있으면 그대로, 없고 HUB_DO 가 있으면 Durable Object 하나에 맡긴다(같은 Hub 코드 · 같은 스키마·트리거)
 const handle = (env, path, body) => (env.DB || !env.HUB_DO ? hubOf(env).handle(path, body) : env.HUB_DO.get(env.HUB_DO.idFromName(env.HUB_ID || 'hub')).handle(path, body));
-const POSTS = new Set(['/me', '/select', '/pack', '/grade', '/spend', '/refund', '/result', '/play', '/ghost', '/ghosts']);
+const POSTS = new Set(['/me', '/select', '/pack', '/grade', '/spend', '/refund', '/result', '/play', '/ghost', '/ghosts', '/dsum']);
 const adminOf = (env, op, a) => (env.DB || !env.HUB_DO ? hubOf(env).admin(op, a) : env.HUB_DO.get(env.HUB_DO.idFromName(env.HUB_ID || 'hub')).admin(op, a));
 /* 🚚 이사 길(1.19.0 · 2026-11-04 «허브를 korea 로 · 기록째») — ADMIN_KEY(32자+) 가 깔린 허브에서, 같은 열쇠를 x-bo-admin 머리글로 낸 요청만.
    열쇠가 없거나 틀리면 «없는 길»(404)처럼 보인다. 브라우저 직접 연결·중계 길과 섞이지 않게 맨 먼저 가른다 */
